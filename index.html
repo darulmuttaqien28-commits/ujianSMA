@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Portal Ujian Online SMA Nurul Yaqin (Online Cloud Server)</title>
+<title>Portal Ujian Online SMA Nurul Yaqin (Online Cloud Server - WIB)</title>
 
 <script>
 /* ============================================================================
    KONFIGURASI & DATA SIMULASI SMA NURUL YAQIN
    Terhubung ke Database_Portal_Ujian_SMA_Nurul_Yaqin_Diperbaiki
-   dan Google Apps Script Web App Endpoint (Format Waktu 24 Jam).
+   Standarisasi Waktu Tunggal: WIB (Asia/Jakarta / UTC+7) & Format 24 Jam
    ============================================================================ */
 window.PORTAL_CONFIG = {
-  SYSTEM_SIGNATURE: "SYS-SMA-NY-ONLINE-2026-V3",
+  SYSTEM_SIGNATURE: "SYS-SMA-NY-ONLINE-2026-V3-WIB",
 
   // 0. KONEKSI DATABASE GOOGLE SHEETS & APPS SCRIPT (SMA NURUL YAQIN)
   googleSheetDB: {
@@ -327,6 +327,10 @@ label{display:block;font-weight:800;font-size:13px;margin-top:12px;color:#1e293b
 input,select,textarea{width:100%;padding:11px 12px;border:1.5px solid #cbd5e1;border-radius:10px;margin-top:5px;font-size:14px;transition:border-color .2s;background:#fff}
 input:focus,select:focus{outline:none;border-color:#1e3a8a;box-shadow:0 0 0 3px rgba(30,58,138,.14)}
 textarea{font-family:monospace;font-size:12px}
+.time-dropdown-group{display:flex;align-items:center;gap:6px;margin-top:5px}
+.time-dropdown-group select{margin-top:0;font-weight:800;text-align:center;cursor:pointer}
+.time-colon{font-weight:900;font-size:16px;color:#1e3a8a}
+.time-wib-tag{background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;padding:9px 10px;border-radius:10px;font-size:12px;font-weight:800;white-space:nowrap}
 .pass-wrap{position:relative}
 .pass-wrap input{padding-right:44px}
 .toggle-pass{position:absolute;right:10px;top:50%;transform:translateY(-42%);background:none;border:0;cursor:pointer;font-size:16px;color:#475569;padding:4px}
@@ -463,7 +467,7 @@ table.rekap tr:nth-child(even){background:#f8fafc}
           </div>
           <ul class="gate-features">
             <li>• Login menggunakan NIS / NISN, Nama &amp; Kelas SMA</li>
-            <li>• Jadwal &amp; token sinkron real-time (Format 24 Jam)</li>
+            <li>• Jadwal &amp; token sinkron real-time (Standar WIB 24 Jam)</li>
             <li>• Nilai langsung terkirim ke server REKAP_NILAI</li>
           </ul>
         </div>
@@ -477,12 +481,12 @@ table.rekap tr:nth-child(even){background:#f8fafc}
             <div class="gate-icon guru-ico">👨‍🏫</div>
             <div>
               <p class="gate-title">PORTAL GURU &amp; ADMIN</p>
-              <p class="gate-sub">Kelola bank soal, jadwal 24 jam &amp; rekap nilai SMA</p>
+              <p class="gate-sub">Kelola bank soal, jadwal WIB 24 jam &amp; rekap nilai</p>
             </div>
           </div>
           <ul class="gate-features">
             <li>• Tarik soal dari Google Sheets (maks. 50 soal acak)</li>
-            <li>• Simpan jadwal 24 jam langsung ke tab JADWAL_UJIAN</li>
+            <li>• Atur jadwal dropdown WIB langsung ke tab JADWAL_UJIAN</li>
             <li>• Pantau rekap nilai cloud &amp; ekspor CSV / Cetak</li>
           </ul>
         </div>
@@ -498,10 +502,10 @@ table.rekap tr:nth-child(even){background:#f8fafc}
         <div class="info">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px">
             <b>Ketentuan Ujian Online SMA Nurul Yaqin:</b>
-            <span id="siswaSyncBadge" class="sync-pill">🔄 Menyinkronkan jadwal...</span>
+            <span id="siswaSyncBadge" class="sync-pill">🔄 Menyinkronkan jadwal WIB...</span>
           </div>
           1. Setiap sesi ujian menarik <b>maksimal 50 soal secara acak</b> sesuai mata pelajaran dan tingkat kelas (X, XI, XII) yang dipilih.<br>
-          2. Jadwal ujian menggunakan format waktu <b>24 Jam (00:00 – 23:59 WIB)</b> dan diperbarui otomatis dari server.<br>
+          2. Seluruh jadwal ujian mengacu pada <b>Waktu Indonesia Barat (WIB / UTC+7, Format 24 Jam)</b> dan diperbarui otomatis dari server.<br>
           3. Berpindah tab/aplikasi saat ujian resmi tercatat sebagai pelanggaran (batas maks: <b id="txtMaxPelanggaran">3</b>x).
         </div>
 
@@ -576,13 +580,12 @@ table.rekap tr:nth-child(even){background:#f8fafc}
 
       <div id="hasil" style="display:none"></div>
     </div>
-
-    <!-- ==================== MODE GURU / ADMIN ==================== -->
+<!-- ==================== MODE GURU / ADMIN ==================== -->
     <div id="modeGuru" style="display:none">
       <div id="guruLoginBox" class="card">
         <h3 style="margin-top:0;color:#112240">🔐 Login Portal Guru &amp; Panitia Ujian SMA Nurul Yaqin</h3>
         <div class="info">
-          Kelola bank soal dari tab <b>BANK_SOAL_MASTER</b> (otomatis acak maksimal 50 soal), atur jadwal mulai/selesai ujian 24 jam per mapel, dan pantau rekap nilai siswa secara real-time.
+          Kelola bank soal dari tab <b>BANK_SOAL_MASTER</b> (otomatis acak maksimal 50 soal), atur jadwal mulai/selesai ujian WIB (dropdown jam 01–24 &amp; menit 00–59) per mapel, dan pantau rekap nilai siswa secara real-time.
         </div>
         <label>Nama Guru / Pengelola</label>
         <select id="guruNamaSelect"></select>
@@ -617,7 +620,7 @@ table.rekap tr:nth-child(even){background:#f8fafc}
 
         <div class="guru-tabs">
           <button type="button" id="tabBtnSoal" class="gtab-btn active" onclick="switchGuruTab('soal')">📝 1. Bank Soal (Maks. 50 Acak)</button>
-          <button type="button" id="tabBtnRekap" class="gtab-btn" onclick="switchGuruTab('rekap')">📊 2. Jadwal 24 Jam &amp; Rekap Nilai</button>
+          <button type="button" id="tabBtnRekap" class="gtab-btn" onclick="switchGuruTab('rekap')">📊 2. Jadwal WIB &amp; Rekap Nilai</button>
           <button type="button" id="tabBtnAtur" class="gtab-btn" onclick="switchGuruTab('atur')">⚙️ 3. Pengaturan &amp; Koneksi Cloud</button>
         </div>
 
@@ -650,15 +653,15 @@ table.rekap tr:nth-child(even){background:#f8fafc}
           </div>
         </div>
 
-        <!-- TAB 2: JADWAL & REKAP NILAI -->
+        <!-- TAB 2: JADWAL WIB (DROPDOWN JAM 01-24 & MENIT 00-59) & REKAP NILAI -->
         <div id="guruTabRekap" style="display:none">
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-              <h3 style="margin:0">🕒 Pengaturan Jadwal Ujian (Format 24 Jam)</h3>
+              <h3 style="margin:0">🕒 Pengaturan Jadwal Ujian (Standar WIB • Format 24 Jam)</h3>
               <span id="jadwalCloudBadge" class="sync-pill">☁️ Terhubung ke JADWAL_UJIAN</span>
             </div>
             <div class="info" style="margin-top:10px">
-              Gunakan format waktu <b>24 Jam (HH:mm)</b>, misalnya <code>07:30</code> sampai <code>14:30</code>. Setiap jadwal yang disimpan langsung dikirim ke Google Sheets (tab <b>JADWAL_UJIAN</b>) agar langsung terbaca di perangkat seluruh siswa.
+              Pilih <b>Jam (01–24)</b> dan <b>Menit (00–59)</b> melalui dropdown dengan acuan <b>Waktu Indonesia Barat (WIB / UTC+7)</b>. Jika memilih jam <b>24</b>, sistem otomatis menanganinya sebagai <b>00:00 WIB hari berikutnya</b>. Setiap jadwal langsung dikirim ke tab <b>JADWAL_UJIAN</b>.
             </div>
             <div class="row">
               <div>
@@ -677,16 +680,26 @@ table.rekap tr:nth-child(even){background:#f8fafc}
             </div>
             <div class="row">
               <div>
-                <label>Tanggal Ujian (YYYY-MM-DD)</label>
+                <label>Tanggal Ujian (WIB)</label>
                 <input type="date" id="jadTanggal">
               </div>
               <div>
-                <label>Waktu Mulai (24 Jam, HH:mm)</label>
-                <input type="text" id="jadMulai" value="07:30" placeholder="07:30" maxlength="5" inputmode="numeric" onblur="normalisasiInputJam24(this)">
+                <label>Waktu Mulai (Jam 01–24 : Menit 00–59 WIB)</label>
+                <div class="time-dropdown-group">
+                  <select id="jadMulaiJam" aria-label="Jam Mulai"></select>
+                  <span class="time-colon">:</span>
+                  <select id="jadMulaiMenit" aria-label="Menit Mulai"></select>
+                  <span class="time-wib-tag">WIB</span>
+                </div>
               </div>
               <div>
-                <label>Waktu Selesai (24 Jam, HH:mm)</label>
-                <input type="text" id="jadSelesai" value="16:00" placeholder="16:00" maxlength="5" inputmode="numeric" onblur="normalisasiInputJam24(this)">
+                <label>Waktu Selesai (Jam 01–24 : Menit 00–59 WIB)</label>
+                <div class="time-dropdown-group">
+                  <select id="jadSelesaiJam" aria-label="Jam Selesai"></select>
+                  <span class="time-colon">:</span>
+                  <select id="jadSelesaiMenit" aria-label="Menit Selesai"></select>
+                  <span class="time-wib-tag">WIB</span>
+                </div>
               </div>
             </div>
             <div class="row">
@@ -796,7 +809,7 @@ table.rekap tr:nth-child(even){background:#f8fafc}
               <div class="l1" id="prevL1">SMA <span>NURUL YAQIN</span></div>
               <div class="l2" id="prevL2">UJIAN AKHIR SEMESTER (UAS) SMA</div>
               <div class="l3" id="prevL3">TAHUN PELAJARAN 2026 / 2027</div>
-              <div class="l4" id="prevL4">Database: BANK_SOAL_MASTER, JADWAL_UJIAN &amp; REKAP_NILAI • Format 24 Jam</div>
+              <div class="l4" id="prevL4">Database: BANK_SOAL_MASTER, JADWAL_UJIAN &amp; REKAP_NILAI • Standar WIB (UTC+7)</div>
             </div>
 
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -814,7 +827,7 @@ table.rekap tr:nth-child(even){background:#f8fafc}
               </div>
               <div class="bnode">
                 <div class="btitle"><span>2. Jadwal Real-Time</span><span class="bstat bstat-on">JADWAL_UJIAN</span></div>
-                <div>Auto-sync tiap 25 detik (24 Jam)</div>
+                <div>Auto-sync tiap 25 detik (WIB 24 Jam)</div>
               </div>
               <div class="bnode">
                 <div class="btitle"><span>3. Rekap Nilai Cloud</span><span class="bstat bstat-on">REKAP_NILAI</span></div>
@@ -843,17 +856,19 @@ table.rekap tr:nth-child(even){background:#f8fafc}
   </div>
 
   <div class="footer-portal" id="footerPortal">
-    Portal Ujian Online SMA Nurul Yaqin • Terhubung Real-Time ke Google Sheets (BANK_SOAL_MASTER, JADWAL_UJIAN &amp; REKAP_NILAI) • Format 24 Jam
+    Portal Ujian Online SMA Nurul Yaqin • Terhubung Real-Time ke Google Sheets (BANK_SOAL_MASTER, JADWAL_UJIAN &amp; REKAP_NILAI) • Standar WIB (UTC+7)
   </div>
 </div>
 
 <script>
 /* ============================================================================
    MESIN CBT & SINKRONISASI CLOUD REAL-TIME — PORTAL UJIAN SMA NURUL YAQIN
-   Format Waktu 24 Jam Penuh (00:00 - 23:59)
+   Standarisasi Tunggal Waktu Indonesia Barat (WIB / Asia/Jakarta / UTC+7)
    ============================================================================ */
 const CFG = window.PORTAL_CONFIG;
 const DB = CFG.googleSheetDB;
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const LS_KEYS = {
   SOAL: "sma_ny_bank_soal_v3",
@@ -893,59 +908,146 @@ let pelanggaranCount = 0;
 let ujianSedangBerjalan = false;
 let lastUnsyncedRecord = null;
 
-/* -------------------- FORMAT WAKTU 24 JAM -------------------- */
-function formatWaktu24Jam(dateObj = new Date()) {
-  const thn = dateObj.getFullYear();
-  const bln = String(dateObj.getMonth() + 1).padStart(2, "0");
-  const tgl = String(dateObj.getDate()).padStart(2, "0");
-  const jam = String(dateObj.getHours()).padStart(2, "0");
-  const mnt = String(dateObj.getMinutes()).padStart(2, "0");
-  const dtk = String(dateObj.getSeconds()).padStart(2, "0");
-  return `${tgl}/${bln}/${thn}, ${jam}:${mnt}:${dtk}`;
+/* -------------------- FUNGSI WAKTU TUNGGAL WIB (UTC+7) -------------------- */
+// Mengembalikan komponen kalender & jam persis dalam WIB (UTC+7), bebas zona waktu perangkat
+function getWibParts(instantMs = Date.now()) {
+  const shifted = new Date(Number(instantMs) + WIB_OFFSET_MS);
+  const year = shifted.getUTCFullYear();
+  const month = shifted.getUTCMonth() + 1;
+  const day = shifted.getUTCDate();
+  const hour = shifted.getUTCHours();
+  const minute = shifted.getUTCMinutes();
+  const second = shifted.getUTCSeconds();
+  return {
+    year,
+    month,
+    day,
+    hour,
+    minute,
+    second,
+    dateISO: `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+    timeHM: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
+    timeHMS: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:${String(second).padStart(2, "0")}`
+  };
 }
 
-function formatJamMenit24(dateObj = new Date()) {
-  const jam = String(dateObj.getHours()).padStart(2, "0");
-  const mnt = String(dateObj.getMinutes()).padStart(2, "0");
-  const dtk = String(dateObj.getSeconds()).padStart(2, "0");
-  return `${jam}:${mnt}:${dtk}`;
+// Menggeser string tanggal YYYY-MM-DD sebanyak deltaHari (misal +1 untuk jam 24 -> 00:00 besok)
+function tambahHariTanggalISO(tanggalISO, deltaHari = 0) {
+  const m = String(tanggalISO || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return tanggalISO;
+  const utcMidnight = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) + (Number(deltaHari) * DAY_MS);
+  const d = new Date(utcMidnight);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
 }
 
-function getTanggalLokalISO(dateObj = new Date()) {
-  const thn = dateObj.getFullYear();
-  const bln = String(dateObj.getMonth() + 1).padStart(2, "0");
-  const tgl = String(dateObj.getDate()).padStart(2, "0");
-  return `${thn}-${bln}-${tgl}`;
-}
+// Mengonversi (tanggalISO, jamDropdown 01-24, menitDropdown 00-59) menjadi epoch ms WIB yang tepat
+// Khusus jam "24": otomatis menjadi 00:00 WIB pada hari berikutnya (tanggalISO + 1 hari)
+function wibInputToEpochMs(tanggalISO, jamStr, menitStr) {
+  const tglClean = String(tanggalISO || "").trim();
+  const mTgl = tglClean.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!mTgl) return NaN;
 
-function validasiFormatJam24(str) {
-  const m = String(str || "").trim().match(/^([01]\d|2[0-3]):([0-5]\d)$/);
-  return m ? `${m[1]}:${m[2]}` : null;
-}
+  let jamNum = Number(jamStr);
+  const menitNum = Number(menitStr);
+  if (!Number.isInteger(jamNum) || jamNum < 1 || jamNum > 24) return NaN;
+  if (!Number.isInteger(menitNum) || menitNum < 0 || menitNum > 59) return NaN;
 
-function normalisasiInputJam24(el) {
-  let raw = String(el.value || "").trim().replace(".", ":");
-  if (/^\d{3,4}$/.test(raw)) {
-    raw = raw.padStart(4, "0");
-    raw = `${raw.slice(0, 2)}:${raw.slice(2, 4)}`;
-  } else if (/^\d{1}:\d{2}$/.test(raw)) {
-    raw = `0${raw}`;
+  let extraDays = 0;
+  if (jamNum === 24) {
+    jamNum = 0;
+    extraDays = 1;
   }
-  const valid = validasiFormatJam24(raw);
-  if (valid) {
-    el.value = valid;
-    el.style.borderColor = "#cbd5e1";
-  } else {
-    el.style.borderColor = "#dc2626";
-  }
+
+  // Waktu WIB = UTC+7, sehingga UTC epoch = Date.UTC(Y, M-1, D + extraDays, jamNum - 7, menitNum, 0)
+  return Date.UTC(
+    Number(mTgl[1]),
+    Number(mTgl[2]) - 1,
+    Number(mTgl[3]) + extraDays,
+    jamNum - 7,
+    menitNum,
+    0,
+    0
+  );
+}
+
+// Mengurai string jam dari server/lokal (termasuk "24:00" atau "00:00"-"23:59") menjadi { jam, menit, label }
+function parseJam24Label(rawVal) {
+  const s = String(rawVal || "").trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return { jam: "00", menit: "00", label: "00:00" };
+  const hNum = Number(m[1]);
+  const mNum = Math.min(Math.max(Number(m[2]), 0), 59);
+  const hLabel = hNum === 24 ? "24" : String(Math.min(Math.max(hNum, 0), 23)).padStart(2, "0");
+  const mLabel = String(mNum).padStart(2, "0");
+  return { jam: hLabel, menit: mLabel, label: `${hLabel}:${mLabel}` };
+}
+
+// Format tanggal Indonesia yang konsisten (contoh: 10 Desember 2026)
+function formatTanggalIndonesia(tanggalISO) {
+  const bulanIndo = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+  ];
+  const m = String(tanggalISO || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return tanggalISO || "-";
+  const tgl = Number(m[3]);
+  const bln = bulanIndo[Number(m[2]) - 1] || m[2];
+  const thn = m[1];
+  return `${tgl} ${bln} ${thn}`;
+}
+
+function formatWaktu24Jam(instantMs = Date.now()) {
+  const p = getWibParts(instantMs);
+  const dmy = `${String(p.day).padStart(2, "0")}/${String(p.month).padStart(2, "0")}/${p.year}`;
+  return `${dmy}, ${p.timeHMS}`;
+}
+
+function formatJamMenit24(instantMs = Date.now()) {
+  return getWibParts(instantMs).timeHMS;
+}
+
+function getTanggalLokalISO(instantMs = Date.now()) {
+  return getWibParts(instantMs).dateISO;
+}
+
+function isiDropdownWaktuJadwal() {
+  const jamIds = ["jadMulaiJam", "jadSelesaiJam"];
+  const menitIds = ["jadMulaiMenit", "jadSelesaiMenit"];
+
+  jamIds.forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = "";
+    for (let h = 1; h <= 24; h++) {
+      const val = String(h).padStart(2, "0");
+      const text = h === 24 ? "24 (00:00 Besok)" : val;
+      sel.add(new Option(text, val));
+    }
+  });
+
+  menitIds.forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = "";
+    for (let m = 0; m <= 59; m++) {
+      const val = String(m).padStart(2, "0");
+      sel.add(new Option(val, val));
+    }
+  });
+
+  // Default awal: Mulai 07:30 WIB, Selesai 10:00 WIB
+  document.getElementById("jadMulaiJam").value = "07";
+  document.getElementById("jadMulaiMenit").value = "30";
+  document.getElementById("jadSelesaiJam").value = "10";
+  document.getElementById("jadSelesaiMenit").value = "00";
 }
 
 function jalankanJamDigital24() {
   const update = () => {
-    const now = new Date();
+    const p = getWibParts(Date.now());
     const el = document.getElementById("liveClock24");
     if (el) {
-      el.textContent = `🕒 ${getTanggalLokalISO(now)} • ${formatJamMenit24(now)} WIB (24 Jam)`;
+      el.textContent = `🕒 ${formatTanggalIndonesia(p.dateISO)} • ${p.timeHMS} WIB (24 Jam)`;
     }
     if (!ujianSedangBerjalan && document.getElementById("modeSiswa").style.display !== "none") {
       cekStatusJadwalLive();
@@ -954,12 +1056,12 @@ function jalankanJamDigital24() {
   update();
   setInterval(update, 1000);
 }
-
 /* -------------------- INISIALISASI AWAL -------------------- */
 window.addEventListener("DOMContentLoaded", async () => {
   muatStateLokal();
   terapkanIdentitasDanKutipan();
   isiDropdownAwal();
+  isiDropdownWaktuJadwal();
   renderJadwalTabel();
   renderRekapTabel();
   jalankanJamDigital24();
@@ -1105,7 +1207,32 @@ function formatLinkGambarDrive(url) {
   return u;
 }
 
-/* -------------------- SINKRONISASI REAL-TIME JADWAL_UJIAN -------------------- */
+/* -------------------- NORMALISASI & SINKRONISASI JADWAL_UJIAN -------------------- */
+function normalisasiItemJadwalWib(rawItem) {
+  const tanggal = String(rawItem.tanggal || "").trim().slice(0, 10);
+  const pMulai = parseJam24Label(rawItem.mulai);
+  const pSelesai = parseJam24Label(rawItem.selesai);
+  const tanggalSelesai = rawItem.tanggalSelesai
+    ? String(rawItem.tanggalSelesai).trim().slice(0, 10)
+    : (pSelesai.jam === "24" ? tambahHariTanggalISO(tanggal, 1) : tanggal);
+
+  return {
+    kodeSesi: rawItem.kodeSesi || "",
+    mapel: String(rawItem.mapel || "").trim(),
+    tingkat: String(rawItem.tingkat || "ALL").trim().toUpperCase(),
+    rombel: rawItem.rombel || "",
+    tanggal,
+    tanggalSelesai,
+    mulai: pMulai.label,
+    selesai: pSelesai.label,
+    durasi: Number(rawItem.durasi) || 90,
+    pengawas: rawItem.pengawas || "",
+    token: String(rawItem.token || "").trim(),
+    jumlahSoal: Number(rawItem.jumlahSoal) || 50,
+    aktif: rawItem.aktif !== false
+  };
+}
+
 async function tarikJadwalDariCloud(showAlert = false) {
   const badgeSiswa = document.getElementById("siswaSyncBadge");
   const badgeGuru = document.getElementById("jadwalCloudBadge");
@@ -1124,7 +1251,7 @@ async function tarikJadwalDariCloud(showAlert = false) {
       if (res.ok) {
         const json = await res.json();
         if (json && json.ok && Array.isArray(json.data)) {
-          daftarJadwal = json.data;
+          daftarJadwal = json.data.map(normalisasiItemJadwalWib);
         }
       }
     } catch (e1) {}
@@ -1146,7 +1273,7 @@ async function tarikJadwalDariCloud(showAlert = false) {
           if (!mapel || !tanggal || !mulai || !selesai || mapel.toLowerCase() === "mata pelajaran") return;
 
           const statusText = (cells[12] || "AKTIF").toUpperCase();
-          daftarJadwal.push({
+          daftarJadwal.push(normalisasiItemJadwalWib({
             kodeSesi: cells[1] || "",
             mapel,
             tingkat: (cells[3] || "ALL").toUpperCase(),
@@ -1159,7 +1286,7 @@ async function tarikJadwalDariCloud(showAlert = false) {
             token: cells[10] || "",
             jumlahSoal: Number(cells[11]) || 50,
             aktif: statusText !== "NONAKTIF" && statusText !== "OFF"
-          });
+          }));
         });
       }
     }
@@ -1170,23 +1297,23 @@ async function tarikJadwalDariCloud(showAlert = false) {
       renderJadwalTabel();
       cekStatusJadwalLive();
 
-      const jamNow = formatJamMenit24(new Date());
+      const jamNow = formatJamMenit24(Date.now());
       if (badgeSiswa) {
         badgeSiswa.classList.remove("err-sync");
-        badgeSiswa.textContent = `🟢 Jadwal Live (${daftarJadwal.length} sesi) • Update ${jamNow}`;
+        badgeSiswa.textContent = `🟢 Jadwal Live WIB (${daftarJadwal.length} sesi) • Update ${jamNow} WIB`;
       }
       if (badgeGuru) {
         badgeGuru.classList.remove("err-sync");
-        badgeGuru.textContent = `🟢 Tersinkron (${daftarJadwal.length} jadwal) • ${jamNow}`;
+        badgeGuru.textContent = `🟢 Tersinkron (${daftarJadwal.length} jadwal) • ${jamNow} WIB`;
       }
       if (showAlert) {
-        alert(`Berhasil memuat ${daftarJadwal.length} jadwal ujian dari tab JADWAL_UJIAN!`);
+        alert(`Berhasil memuat ${daftarJadwal.length} jadwal ujian (WIB) dari tab JADWAL_UJIAN!`);
       }
     }
   } catch (err) {
     if (badgeSiswa) {
       badgeSiswa.classList.add("err-sync");
-      badgeSiswa.textContent = "🟠 Mode Offline (Memakai cache jadwal lokal)";
+      badgeSiswa.textContent = "🟠 Mode Offline (Memakai cache jadwal WIB lokal)";
     }
     if (showAlert) {
       alert("Gagal memuat jadwal terbaru dari server. Periksa koneksi internet Anda.");
@@ -1278,7 +1405,29 @@ function mapRowsFromSheetMatrix(matrix) {
   return hasil;
 }
 
-/* -------------------- LOGIKA JADWAL 24 JAM & STATUS AKSES SISWA -------------------- */
+/* -------------------- LOGIKA JADWAL WIB (UTC+7) & STATUS AKSES SISWA -------------------- */
+// Menghitung batas epoch ms mulai & selesai dalam WIB (UTC+7) secara tunggal
+function getRentangEpochWib(jadwal) {
+  const pM = parseJam24Label(jadwal.mulai);
+  const pS = parseJam24Label(jadwal.selesai);
+
+  const mulaiMs = wibInputToEpochMs(jadwal.tanggal, pM.jam === "00" ? "24" : pM.jam, pM.menit);
+  // Batas selesai inklusif hingga akhir menit tersebut (+59.999 ms)
+  const selesaiMs = wibInputToEpochMs(jadwal.tanggal, pS.jam === "00" ? "24" : pS.jam, pS.menit) + 59999;
+
+  return { mulaiMs, selesaiMs, labelMulai: pM.label, labelSelesai: pS.label };
+}
+
+function formatRentangTampilanWib(jadwal) {
+  const tglMulaiIndo = formatTanggalIndonesia(jadwal.tanggal);
+  const pS = parseJam24Label(jadwal.selesai);
+  if (pS.jam === "24") {
+    const tglBesokIndo = formatTanggalIndonesia(tambahHariTanggalISO(jadwal.tanggal, 1));
+    return `${tglMulaiIndo} • ${jadwal.mulai}–24:00 WIB (00:00 WIB, ${tglBesokIndo})`;
+  }
+  return `${tglMulaiIndo} • ${jadwal.mulai}–${jadwal.selesai} WIB`;
+}
+
 function cariJadwalAktif(mapel, tingkat) {
   const kandidat = state.jadwalList.filter(j =>
     j.aktif &&
@@ -1287,17 +1436,18 @@ function cariJadwalAktif(mapel, tingkat) {
   );
   if (!kandidat.length) return null;
 
-  const now = new Date();
-  // Prioritaskan jadwal yang sedang berlangsung saat ini
+  const nowMs = Date.now();
+  // Prioritaskan jadwal yang sedang berlangsung berdasarkan waktu WIB (UTC+7)
   const sedangJalan = kandidat.find(j => {
-    const m = new Date(`${j.tanggal}T${j.mulai}:00`);
-    const s = new Date(`${j.tanggal}T${j.selesai}:59`);
-    return now >= m && now <= s;
+    const { mulaiMs, selesaiMs } = getRentangEpochWib(j);
+    return nowMs >= mulaiMs && nowMs <= selesaiMs;
   });
   if (sedangJalan) return sedangJalan;
 
-  // Berikutnya jadwal hari ini atau terdekat
-  return kandidat[0];
+  // Berikutnya jadwal hari ini (WIB) atau terdekat
+  const todayWib = getTanggalLokalISO(nowMs);
+  const hariIni = kandidat.find(j => j.tanggal === todayWib);
+  return hariIni || kandidat[0];
 }
 
 function cekStatusJadwalLive() {
@@ -1324,25 +1474,25 @@ function cekStatusJadwalLive() {
   const batasMaks = Math.min(Number(state.settings.maxSoalTampil) || 50, 50);
 
   if (jadwal) {
-    const now = new Date();
-    const mulaiDt = new Date(`${jadwal.tanggal}T${jadwal.mulai}:00`);
-    const selesaiDt = new Date(`${jadwal.tanggal}T${jadwal.selesai}:59`);
+    const nowMs = Date.now();
+    const { mulaiMs, selesaiMs } = getRentangEpochWib(jadwal);
+    const infoRentang = formatRentangTampilanWib(jadwal);
 
-    if (now < mulaiDt) {
+    if (nowMs < mulaiMs) {
       alertBox.style.display = "block";
-      alertBox.innerHTML = `⏳ <b>UJIAN BELUM DIMULAI:</b> Jadwal <b>${mapel} (Kelas ${tingkat})</b> dibuka pada <b>${jadwal.tanggal}</b> pukul <b>${jadwal.mulai} – ${jadwal.selesai} WIB</b> (Format 24 Jam).`;
+      alertBox.innerHTML = `⏳ <b>UJIAN BELUM DIMULAI:</b><br>Jadwal Ujian <b>${mapel} (Kelas ${tingkat})</b>:<br><b>${infoRentang}</b>`;
       btnMulai.disabled = true;
       return;
     }
-    if (now > selesaiDt) {
+    if (nowMs > selesaiMs) {
       alertBox.style.display = "block";
-      alertBox.innerHTML = `⛔ <b>WAKTU UJIAN TELAH BERAKHIR:</b> Sesi ujian <b>${mapel} (Kelas ${tingkat})</b> ditutup pada <b>${jadwal.tanggal} pukul ${jadwal.selesai} WIB</b> (Format 24 Jam).`;
+      alertBox.innerHTML = `⛔ <b>WAKTU UJIAN TELAH BERAKHIR:</b><br>Jadwal Ujian <b>${mapel} (Kelas ${tingkat})</b> telah ditutup:<br><b>${infoRentang}</b>`;
       btnMulai.disabled = true;
       return;
     }
 
     openBox.style.display = "block";
-    openBox.innerHTML = `✅ <b>JADWAL UJIAN RESMI AKTIF:</b> ${mapel} (Kelas ${tingkat}) • Tanggal: <b>${jadwal.tanggal}</b> • Pukul: <b>${jadwal.mulai} – ${jadwal.selesai} WIB</b> (24 Jam) • Durasi: <b>${jadwal.durasi} menit</b> • Soal: <b>Maks. ${batasMaks} butir acak</b>.${jadwal.token ? " Wajib masukkan Token Ujian." : ""}`;
+    openBox.innerHTML = `✅ <b>JADWAL UJIAN RESMI AKTIF:</b> ${mapel} (Kelas ${tingkat})<br><b>Jadwal Ujian:</b> ${infoRentang} • <b>Durasi:</b> ${jadwal.durasi} menit • <b>Soal:</b> Maks. ${batasMaks} butir acak.${jadwal.token ? " Wajib masukkan Token Ujian." : ""}`;
     if (jadwal.token && tokenInput !== jadwal.token) {
       btnMulai.textContent = "MASUKKAN TOKEN & MULAI UJIAN";
     }
@@ -1380,11 +1530,10 @@ function mulai() {
   let isSimulasi = false;
 
   if (jadwal) {
-    const now = new Date();
-    const mulaiDt = new Date(`${jadwal.tanggal}T${jadwal.mulai}:00`);
-    const selesaiDt = new Date(`${jadwal.tanggal}T${jadwal.selesai}:59`);
-    if (now < mulaiDt || now > selesaiDt) {
-      errBox.textContent = `Akses ditolak: Ujian hanya dibuka pada ${jadwal.tanggal} pukul ${jadwal.mulai} – ${jadwal.selesai} WIB (24 Jam).`;
+    const nowMs = Date.now();
+    const { mulaiMs, selesaiMs } = getRentangEpochWib(jadwal);
+    if (nowMs < mulaiMs || nowMs > selesaiMs) {
+      errBox.textContent = `Akses ditolak: Jadwal ujian ${formatRentangTampilanWib(jadwal)}.`;
       errBox.style.display = "block";
       return;
     }
@@ -1464,7 +1613,7 @@ function mulai() {
     tingkat,
     mapel,
     isSimulasi,
-    waktuMulai: formatWaktu24Jam(new Date())
+    waktuMulai: formatWaktu24Jam(Date.now())
   };
   jawabanSiswa = {};
   raguSiswa = {};
@@ -1658,9 +1807,9 @@ async function prosesSelesaiUjian(autoSubmit) {
   const kkm = Number(state.settings.kkm) || 75;
   const statusLulus = nilaiAkhir >= kkm ? "TUNTAS" : "REMEDIAL";
   const predikat = nilaiAkhir >= 90 ? "A (Sangat Baik)" : nilaiAkhir >= 80 ? "B (Baik)" : nilaiAkhir >= kkm ? "C (Cukup)" : "D (Perlu Bimbingan)";
-  const nowObj = new Date();
-  const waktuSelesai24 = formatWaktu24Jam(nowObj);
-  const tanggalIso = getTanggalLokalISO(nowObj);
+  const nowMs = Date.now();
+  const waktuSelesai24 = formatWaktu24Jam(nowMs);
+  const tanggalIso = getTanggalLokalISO(nowMs);
 
   const recordNilai = {
     nis: ujianAktif.nis,
@@ -1697,7 +1846,7 @@ async function prosesSelesaiUjian(autoSubmit) {
       <div class="info" style="text-align:left;margin-top:14px">
         <b>Nama / NIS:</b> ${recordNilai.nama} (${recordNilai.nis})<br>
         <b>Kelas:</b> ${recordNilai.kelas} • <b>Jawaban Benar:</b> ${benar} dari ${totalSoal} soal acak<br>
-        <b>Waktu Selesai (24 Jam):</b> ${recordNilai.waktu}<br>
+        <b>Waktu Selesai (WIB 24 Jam):</b> ${recordNilai.waktu}<br>
         <b>Status Pengiriman Database:</b> <span id="cloudSyncStatus">⏳ Mengirim &amp; memverifikasi ke server REKAP_NILAI...</span>
       </div>
       <div id="retrySyncWrap" style="display:none;margin-top:10px">
@@ -1785,7 +1934,7 @@ function loginGuru() {
     jMapel.add(new Option(m, m));
   });
 
-  document.getElementById("jadTanggal").value = getTanggalLokalISO(new Date());
+  document.getElementById("jadTanggal").value = getTanggalLokalISO(Date.now());
   updateStatusBankSoal();
   tarikJadwalDariCloud(false);
   muatRekapDariCloud(false);
@@ -1881,28 +2030,44 @@ function bukaModalTambahSoal() {
   alert("Soal baru berhasil ditambahkan ke memori portal!");
 }
 
-/* -------------------- MANAJEMEN JADWAL (24 JAM) & REKAP NILAI -------------------- */
+/* -------------------- MANAJEMEN JADWAL WIB (DROPDOWN 01-24) & REKAP NILAI -------------------- */
 async function simpanJadwalMapel() {
   const mapel = document.getElementById("jadMapel").value;
   const tingkat = document.getElementById("jadTingkat").value;
   const tanggal = document.getElementById("jadTanggal").value;
-  const mulaiRaw = document.getElementById("jadMulai").value;
-  const selesaiRaw = document.getElementById("jadSelesai").value;
+
+  const mulaiJam = document.getElementById("jadMulaiJam").value;
+  const mulaiMenit = document.getElementById("jadMulaiMenit").value;
+  const selesaiJam = document.getElementById("jadSelesaiJam").value;
+  const selesaiMenit = document.getElementById("jadSelesaiMenit").value;
+
   const token = document.getElementById("jadToken").value.trim();
   const durasi = Number(document.getElementById("jadDurasi").value) || 90;
   const aktif = document.getElementById("jadAktif").value === "true";
 
-  const mulai = validasiFormatJam24(mulaiRaw);
-  const selesai = validasiFormatJam24(selesaiRaw);
+  if (!tanggal) {
+    alert("Silakan pilih Tanggal Ujian (WIB) terlebih dahulu.");
+    return;
+  }
 
-  if (!tanggal || !mulai || !selesai) {
-    alert("Format tanggal atau waktu 24 jam tidak valid! Gunakan format HH:mm dari 00:00 sampai 23:59 (contoh: 07:30 dan 15:00).");
+  // Konversi jam 24 ke 00:00 WIB hari berikutnya secara presisi
+  const mulaiMs = wibInputToEpochMs(tanggal, mulaiJam, mulaiMenit);
+  const selesaiMs = wibInputToEpochMs(tanggal, selesaiJam, selesaiMenit);
+
+  if (Number.isNaN(mulaiMs) || Number.isNaN(selesaiMs)) {
+    alert("Pilihan waktu mulai atau waktu selesai WIB tidak valid.");
     return;
   }
-  if (selesai <= mulai) {
-    alert("Waktu selesai harus lebih besar dari waktu mulai (dalam format 24 jam, contoh: 07:30 sampai 09:30).");
+  if (selesaiMs <= mulaiMs) {
+    alert("Waktu selesai harus lebih besar dari waktu mulai (WIB).");
     return;
   }
+
+  // Jika jam 24 dipilih, tanggal efektifnya otomatis bergeser ke +1 hari (00:xx hari berikutnya)
+  const tanggalMulaiEfektif = mulaiJam === "24" ? tambahHariTanggalISO(tanggal, 1) : tanggal;
+  const tanggalSelesaiEfektif = selesaiJam === "24" ? tambahHariTanggalISO(tanggal, 1) : tanggal;
+  const mulaiLabel = mulaiJam === "24" ? `00:${mulaiMenit}` : `${mulaiJam}:${mulaiMenit}`;
+  const selesaiLabel = `${selesaiJam}:${selesaiMenit}`;
 
   const idx = state.jadwalList.findIndex(j => j.mapel === mapel && j.tingkat === tingkat);
   const item = {
@@ -1910,9 +2075,11 @@ async function simpanJadwalMapel() {
     mapel,
     tingkat,
     rombel: tingkat === "ALL" ? "X, XI, XII" : `Kelas ${tingkat}`,
-    tanggal,
-    mulai,
-    selesai,
+    tanggal: tanggalMulaiEfektif,
+    tanggalSelesai: tanggalSelesaiEfektif,
+    mulai: mulaiLabel,
+    selesai: selesaiLabel,
+    zonaWaktu: "WIB (UTC+7)",
     durasi,
     pengawas: state.guruAktif || "Panitia / Proktor SMA",
     token,
@@ -1942,14 +2109,15 @@ async function sinkronJadwalKeCloud(showAlert = true) {
     const resp = await kirimPayloadKeAppsScript({
       action: "saveJadwal",
       targetSheet: DB.sheetsTab.jadwal,
+      timezone: "Asia/Jakarta",
       jadwal: state.jadwalList
     });
     if (badge) {
       badge.classList.remove("err-sync");
-      badge.textContent = `🟢 Tersimpan di JADWAL_UJIAN (${resp.savedCount ?? state.jadwalList.length} jadwal) • ${formatJamMenit24(new Date())}`;
+      badge.textContent = `🟢 Tersimpan di JADWAL_UJIAN (${resp.savedCount ?? state.jadwalList.length} jadwal) • ${formatJamMenit24(Date.now())} WIB`;
     }
     if (showAlert) {
-      alert(`Jadwal berhasil disimpan & terverifikasi masuk ke tab JADWAL_UJIAN (${resp.savedCount ?? state.jadwalList.length} sesi)!`);
+      alert(`Jadwal WIB berhasil disimpan & terverifikasi masuk ke tab JADWAL_UJIAN (${resp.savedCount ?? state.jadwalList.length} sesi)!`);
     }
   } catch (e) {
     if (badge) {
@@ -1977,7 +2145,7 @@ function renderJadwalTabel() {
     <tr>
       <td><b>${j.mapel}</b></td>
       <td>${j.tingkat === "ALL" ? "X, XI, XII" : "Kelas " + j.tingkat}</td>
-      <td>${j.tanggal} (${j.mulai} – ${j.selesai} WIB)</td>
+      <td>${formatRentangTampilanWib(j)}</td>
       <td><code>${j.token || "-"}</code></td>
       <td>${j.durasi} mnt</td>
       <td><span class="${j.aktif ? "badge-open" : "badge-closed"}">${j.aktif ? "AKTIF" : "NONAKTIF"}</span></td>
@@ -1987,7 +2155,7 @@ function renderJadwalTabel() {
 
   wrap.innerHTML = `
     <table class="rekap">
-      <thead><tr><th>Mata Pelajaran</th><th>Tingkat</th><th>Waktu Pelaksanaan (24 Jam)</th><th>Token</th><th>Durasi</th><th>Status</th><th>Aksi</th></tr></thead>
+      <thead><tr><th>Mata Pelajaran</th><th>Tingkat</th><th>Jadwal Pelaksanaan (WIB • 24 Jam)</th><th>Token</th><th>Durasi</th><th>Status</th><th>Aksi</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   `;
@@ -2078,7 +2246,7 @@ function bukaModalDetail(idx) {
     <b>Nilai Akhir:</b> ${r.nilai} (Benar: ${r.benar}, Salah: ${r.salah || 0})<br>
     <b>Predikat:</b> ${r.predikat || "-"}<br>
     <b>Pelanggaran Pindah Tab:</b> ${r.pelanggaran || 0}x<br>
-    <b>Waktu Selesai (24 Jam):</b> ${r.waktu || "-"}<br><br>
+    <b>Waktu Selesai (WIB 24 Jam):</b> ${r.waktu || "-"}<br><br>
     <b>Log Jawaban:</b><br>
     <div class="ans-code" style="max-width:100%;margin-top:6px">${r.jawaban || "(Tersimpan di server REKAP_NILAI)"}</div>
   `;
@@ -2098,7 +2266,7 @@ function exportRekapCSV() {
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = `Rekap_Nilai_SMA_Nurul_Yaqin_${getTanggalLokalISO(new Date())}.csv`;
+  link.download = `Rekap_Nilai_SMA_Nurul_Yaqin_${getTanggalLokalISO(Date.now())}.csv`;
   link.click();
 }
 
