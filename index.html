@@ -12,7 +12,7 @@
    Standarisasi Waktu Tunggal: WIB (Asia/Jakarta / UTC+7) & Format 24 Jam
    ============================================================================ */
 window.PORTAL_CONFIG = {
-  SYSTEM_SIGNATURE: "SYS-SMA-NY-ONLINE-2026-V3-WIB",
+  SYSTEM_SIGNATURE: "SYS-SMA-NY-ONLINE-2026-V4-WIB",
 
   // 0. KONEKSI DATABASE GOOGLE SHEETS & APPS SCRIPT (SMA NURUL YAQIN)
   googleSheetDB: {
@@ -871,11 +871,16 @@ const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const LS_KEYS = {
-  SOAL: "sma_ny_bank_soal_v3",
-  JADWAL: "sma_ny_jadwal_v3",
-  REKAP: "sma_ny_rekap_v3",
-  SETTINGS: "sma_ny_settings_v3"
+  SOAL: "sma_ny_bank_soal_v4",
+  JADWAL: "sma_ny_jadwal_v4",
+  REKAP: "sma_ny_rekap_v4",
+  SETTINGS: "sma_ny_settings_v4"
 };
+
+// Bersihkan cache versi lama (v3) yang menyimpan jam geser 26 menit (1899)
+["sma_ny_jadwal_v3", "sma_ny_jadwal_v2", "sma_ny_jadwal_v1"].forEach(k => {
+  try { localStorage.removeItem(k); } catch (e) {}
+});
 
 let state = {
   settings: {
@@ -970,9 +975,20 @@ function wibInputToEpochMs(tanggalISO, jamStr, menitStr) {
   );
 }
 
-// Mengurai string jam dari server/lokal (termasuk "24:00" atau "00:00"-"23:59") menjadi { jam, menit, label }
+// Mengurai string jam dari server/lokal (kebal terhadap format Date(1899,...) Google Sheets)
 function parseJam24Label(rawVal) {
-  const s = String(rawVal || "").trim();
+  const s = String(rawVal || "").trim().replace(/^'/, "");
+
+  // Tangani format gviz Google Sheets: Date(1899,11,30,7,15,0) tanpa offset zona waktu 1899
+  const mDate = s.match(/Date\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*(\d+)\s*,\s*(\d+)/);
+  if (mDate) {
+    const hNum = Number(mDate[1]);
+    const mNum = Math.min(Math.max(Number(mDate[2]), 0), 59);
+    const hLabel = hNum === 24 ? "24" : String(Math.min(Math.max(hNum, 0), 23)).padStart(2, "0");
+    const mLabel = String(mNum).padStart(2, "0");
+    return { jam: hLabel, menit: mLabel, label: `${hLabel}:${mLabel}` };
+  }
+
   const m = s.match(/^(\d{1,2}):(\d{2})/);
   if (!m) return { jam: "00", menit: "00", label: "00:00" };
   const hNum = Number(m[1]);
@@ -980,6 +996,27 @@ function parseJam24Label(rawVal) {
   const hLabel = hNum === 24 ? "24" : String(Math.min(Math.max(hNum, 0), 23)).padStart(2, "0");
   const mLabel = String(mNum).padStart(2, "0");
   return { jam: hLabel, menit: mLabel, label: `${hLabel}:${mLabel}` };
+}
+
+// Mengurai tanggal dari string YYYY-MM-DD maupun format gviz Date(2026,11,6)
+function parseTanggalWibStr(rawVal) {
+  const s = String(rawVal || "").trim().replace(/^'/, "");
+  const mDate = s.match(/Date\(\s*(\d{4})\s*,\s*(\d+)\s*,\s*(\d+)/);
+  if (mDate) {
+    const y = mDate[1];
+    const m = String(Number(mDate[2]) + 1).padStart(2, "0");
+    const d = String(Number(mDate[3])).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+  const mIso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (mIso) {
+    return `${mIso[1]}-${mIso[2].padStart(2, "0")}-${mIso[3].padStart(2, "0")}`;
+  }
+  const mDmy = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
+  if (mDmy) {
+    return `${mDmy[3]}-${mDmy[2].padStart(2, "0")}-${mDmy[1].padStart(2, "0")}`;
+  }
+  return s.slice(0, 10);
 }
 
 // Format tanggal Indonesia yang konsisten (contoh: 10 Desember 2026)
@@ -1209,7 +1246,7 @@ function formatLinkGambarDrive(url) {
 
 /* -------------------- NORMALISASI & SINKRONISASI JADWAL_UJIAN -------------------- */
 function normalisasiItemJadwalWib(rawItem) {
-  const tanggal = String(rawItem.tanggal || "").trim().slice(0, 10);
+  const tanggal = parseTanggalWibStr(rawItem.tanggal);
   const pMulai = parseJam24Label(rawItem.mulai);
   const pSelesai = parseJam24Label(rawItem.selesai);
   const tanggalSelesai = rawItem.tanggalSelesai
@@ -1231,6 +1268,12 @@ function normalisasiItemJadwalWib(rawItem) {
     jumlahSoal: Number(rawItem.jumlahSoal) || 50,
     aktif: rawItem.aktif !== false
   };
+}
+
+let lastSavedJadwalAtMs = 0;
+
+function kunciJadwalItem(item) {
+  return `${String(item.mapel || "").trim().toLowerCase()}__${String(item.tingkat || "ALL").trim().toUpperCase()}`;
 }
 
 async function tarikJadwalDariCloud(showAlert = false) {
@@ -1265,7 +1308,12 @@ async function tarikJadwalDariCloud(showAlert = false) {
       if (parsed && parsed.table && Array.isArray(parsed.table.rows)) {
         daftarJadwal = [];
         parsed.table.rows.forEach(r => {
-          const cells = (r.c || []).map(c => (c && c.f ? String(c.f) : (c && c.v !== null && c.v !== undefined ? String(c.v) : "")).trim());
+          const cells = (r.c || []).map(c => {
+            if (!c) return "";
+            const vStr = (c.v !== null && c.v !== undefined) ? String(c.v).trim() : "";
+            if (vStr.startsWith("Date(")) return vStr;
+            return (c.f ? String(c.f) : vStr).trim();
+          });
           const mapel = cells[2] || "";
           const tanggal = cells[5] || "";
           const mulai = cells[6] || "";
@@ -1292,7 +1340,17 @@ async function tarikJadwalDariCloud(showAlert = false) {
     }
 
     if (Array.isArray(daftarJadwal)) {
-      state.jadwalList = daftarJadwal;
+      const baruDisimpan = (Date.now() - lastSavedJadwalAtMs) < 15000;
+
+      if (baruDisimpan && state.jadwalList.length > 0) {
+        const mapBaru = new Map();
+        daftarJadwal.forEach(j => mapBaru.set(kunciJadwalItem(j), j));
+        state.jadwalList.forEach(j => mapBaru.set(kunciJadwalItem(j), j));
+        state.jadwalList = Array.from(mapBaru.values());
+      } else {
+        state.jadwalList = daftarJadwal;
+      }
+
       simpanStateLokal();
       renderJadwalTabel();
       cekStatusJadwalLive();
@@ -1300,14 +1358,14 @@ async function tarikJadwalDariCloud(showAlert = false) {
       const jamNow = formatJamMenit24(Date.now());
       if (badgeSiswa) {
         badgeSiswa.classList.remove("err-sync");
-        badgeSiswa.textContent = `🟢 Jadwal Live WIB (${daftarJadwal.length} sesi) • Update ${jamNow} WIB`;
+        badgeSiswa.textContent = `🟢 Jadwal Live WIB (${state.jadwalList.length} sesi) • Update ${jamNow} WIB`;
       }
       if (badgeGuru) {
         badgeGuru.classList.remove("err-sync");
-        badgeGuru.textContent = `🟢 Tersinkron (${daftarJadwal.length} jadwal) • ${jamNow} WIB`;
+        badgeGuru.textContent = `🟢 Tersinkron (${state.jadwalList.length} jadwal) • ${jamNow} WIB`;
       }
       if (showAlert) {
-        alert(`Berhasil memuat ${daftarJadwal.length} jadwal ujian (WIB) dari tab JADWAL_UJIAN!`);
+        alert(`Berhasil memuat ${state.jadwalList.length} jadwal ujian (WIB) dari tab JADWAL_UJIAN!`);
       }
     }
   } catch (err) {
@@ -1334,7 +1392,6 @@ async function tarikSoalDariSheet(showAlert = false) {
   try {
     let rowsMatrix = [];
 
-    // Jalur 1: Google Visualization API (cepat & mendukung ribuan baris BANK_SOAL_MASTER)
     try {
       const resGviz = await fetch(`${DB.gvizUrl}&t=${Date.now()}`);
       const text = await resGviz.text();
@@ -1347,7 +1404,6 @@ async function tarikSoalDariSheet(showAlert = false) {
       }
     } catch (errGviz) {}
 
-    // Jalur 2: Fallback Apps Script Web App
     if (rowsMatrix.length === 0) {
       const resScript = await fetch(`${DB.webAppUrl}?action=getBankSoal&t=${Date.now()}`, { redirect: "follow" });
       if (resScript.ok) {
@@ -1406,13 +1462,11 @@ function mapRowsFromSheetMatrix(matrix) {
 }
 
 /* -------------------- LOGIKA JADWAL WIB (UTC+7) & STATUS AKSES SISWA -------------------- */
-// Menghitung batas epoch ms mulai & selesai dalam WIB (UTC+7) secara tunggal
 function getRentangEpochWib(jadwal) {
   const pM = parseJam24Label(jadwal.mulai);
   const pS = parseJam24Label(jadwal.selesai);
 
   const mulaiMs = wibInputToEpochMs(jadwal.tanggal, pM.jam === "00" ? "24" : pM.jam, pM.menit);
-  // Batas selesai inklusif hingga akhir menit tersebut (+59.999 ms)
   const selesaiMs = wibInputToEpochMs(jadwal.tanggal, pS.jam === "00" ? "24" : pS.jam, pS.menit) + 59999;
 
   return { mulaiMs, selesaiMs, labelMulai: pM.label, labelSelesai: pS.label };
@@ -1437,14 +1491,12 @@ function cariJadwalAktif(mapel, tingkat) {
   if (!kandidat.length) return null;
 
   const nowMs = Date.now();
-  // Prioritaskan jadwal yang sedang berlangsung berdasarkan waktu WIB (UTC+7)
   const sedangJalan = kandidat.find(j => {
     const { mulaiMs, selesaiMs } = getRentangEpochWib(j);
     return nowMs >= mulaiMs && nowMs <= selesaiMs;
   });
   if (sedangJalan) return sedangJalan;
 
-  // Berikutnya jadwal hari ini (WIB) atau terdekat
   const todayWib = getTanggalLokalISO(nowMs);
   const hariIni = kandidat.find(j => j.tanggal === todayWib);
   return hariIni || kandidat[0];
@@ -2050,7 +2102,6 @@ async function simpanJadwalMapel() {
     return;
   }
 
-  // Konversi jam 24 ke 00:00 WIB hari berikutnya secara presisi
   const mulaiMs = wibInputToEpochMs(tanggal, mulaiJam, mulaiMenit);
   const selesaiMs = wibInputToEpochMs(tanggal, selesaiJam, selesaiMenit);
 
@@ -2063,15 +2114,13 @@ async function simpanJadwalMapel() {
     return;
   }
 
-  // Jika jam 24 dipilih, tanggal efektifnya otomatis bergeser ke +1 hari (00:xx hari berikutnya)
   const tanggalMulaiEfektif = mulaiJam === "24" ? tambahHariTanggalISO(tanggal, 1) : tanggal;
   const tanggalSelesaiEfektif = selesaiJam === "24" ? tambahHariTanggalISO(tanggal, 1) : tanggal;
   const mulaiLabel = mulaiJam === "24" ? `00:${mulaiMenit}` : `${mulaiJam}:${mulaiMenit}`;
   const selesaiLabel = `${selesaiJam}:${selesaiMenit}`;
 
-  const idx = state.jadwalList.findIndex(j => j.mapel === mapel && j.tingkat === tingkat);
-  const item = {
-    kodeSesi: idx >= 0 && state.jadwalList[idx].kodeSesi ? state.jadwalList[idx].kodeSesi : `SESI-${String(state.jadwalList.length + 1).padStart(2, "0")}`,
+  const itemBaru = normalisasiItemJadwalWib({
+    kodeSesi: "",
     mapel,
     tingkat,
     rombel: tingkat === "ALL" ? "X, XI, XII" : `Kelas ${tingkat}`,
@@ -2085,11 +2134,20 @@ async function simpanJadwalMapel() {
     token,
     jumlahSoal: Math.min(Number(state.settings.maxSoalTampil) || 50, 50),
     aktif
-  };
+  });
 
-  if (idx >= 0) state.jadwalList[idx] = item;
-  else state.jadwalList.push(item);
+  const targetKey = kunciJadwalItem(itemBaru);
+  const existing = state.jadwalList.find(j => kunciJadwalItem(j) === targetKey);
+  itemBaru.kodeSesi = existing && existing.kodeSesi
+    ? existing.kodeSesi
+    : `SESI-${String(state.jadwalList.length + 1).padStart(2, "0")}`;
 
+  state.jadwalList = [
+    ...state.jadwalList.filter(j => kunciJadwalItem(j) !== targetKey),
+    itemBaru
+  ];
+
+  lastSavedJadwalAtMs = Date.now();
   simpanStateLokal();
   renderJadwalTabel();
   cekStatusJadwalLive();
@@ -2106,18 +2164,24 @@ async function sinkronJadwalKeCloud(showAlert = true) {
   }
 
   try {
+    const jadwalBersihWib = state.jadwalList.map(normalisasiItemJadwalWib);
     const resp = await kirimPayloadKeAppsScript({
       action: "saveJadwal",
       targetSheet: DB.sheetsTab.jadwal,
       timezone: "Asia/Jakarta",
-      jadwal: state.jadwalList
+      jadwal: jadwalBersihWib
     });
+
+    state.jadwalList = jadwalBersihWib;
+    lastSavedJadwalAtMs = Date.now();
+    simpanStateLokal();
+
     if (badge) {
       badge.classList.remove("err-sync");
-      badge.textContent = `🟢 Tersimpan di JADWAL_UJIAN (${resp.savedCount ?? state.jadwalList.length} jadwal) • ${formatJamMenit24(Date.now())} WIB`;
+      badge.textContent = `🟢 Tersimpan di JADWAL_UJIAN (${resp.savedCount ?? jadwalBersihWib.length} jadwal) • ${formatJamMenit24(Date.now())} WIB`;
     }
     if (showAlert) {
-      alert(`Jadwal WIB berhasil disimpan & terverifikasi masuk ke tab JADWAL_UJIAN (${resp.savedCount ?? state.jadwalList.length} sesi)!`);
+      alert(`Jadwal WIB berhasil disimpan & terverifikasi masuk ke tab JADWAL_UJIAN (${resp.savedCount ?? jadwalBersihWib.length} sesi)!`);
     }
   } catch (e) {
     if (badge) {
